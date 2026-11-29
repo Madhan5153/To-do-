@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Notebook</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Gentle banner shown only in guest mode -->
+    <aside id="guest-banner" class="guest-banner" aria-label="Account notice">
+      <span>Log in to get email reminders and sync.</span>
+      <a class="guest-banner__link" href="./login.html">Log in</a>
+    </aside>
+
+    <main class="notebook-card">
+      <div class="sheet-ribbon" aria-hidden="true"></div>
+
+      <!-- 1. Header: title, greeting, date -->
+      <header class="notebook-header">
+        <div class="header-top-row">
+          <div class="brand-lockup">
+            <img class="brand-logo" src="./favicon.svg" alt="" width="34" height="34" />
+            <div class="title-wrap">
+              <h1 class="notebook-title">Daily Notebook</h1>
+            <!-- Hand-drawn SVG underline -->
+            <svg
+              class="title-underline"
+              viewBox="0 0 160 12"
+              fill="none"
+              aria-hidden="true"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M2 8.5C38 4.2 92 2.8 158 7.5"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+              />
+            </svg>
+            </div>
+          </div>
+
+          <div id="account-actions" class="account-actions" hidden>
+            <span id="user-badge" class="user-badge"></span>
+            <button type="button" id="logout-btn" class="text-action-btn">
+              Log out
+            </button>
+          </div>
+        </div>
+
+        <div class="greeting-row">
+          <p id="greeting-text" class="greeting-text">Good afternoon</p>
+          <p id="today-date" class="today-date"></p>
+        </div>
+        <p id="status-toast" class="status-toast" role="status" aria-live="polite"></p>
+      </header>
+
+      <!-- 2. Add form (text, optional regular 12h AM/PM end time, Repeat every day) -->
+      <form id="add-form" class="add-form" novalidate>
+        <div class="add-primary-row">
+          <label for="task-input" class="sr-only">New task</label>
+          <input
+            id="task-input"
+            class="task-input"
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            placeholder="What's on your mind today?"
+          />
+          <button id="add-btn" class="add-btn" type="submit">Add</button>
+        </div>
+
+        <div class="add-options-row">
+          <div class="time-picker-group" role="group" aria-label="Due time (optional)">
+            <span class="time-picker-label">Due time</span>
+
+            <label for="task-hour" class="sr-only">Hour</label>
+            <select id="task-hour" class="time-select" aria-label="Hour">
+              <option value="">00</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+              <option value="10">10</option>
+              <option value="11">11</option>
+              <option value="12">12</option>
+            </select>
+
+            <span class="time-colon" aria-hidden="true">:</span>
+
+            <label for="task-minute" class="sr-only">Minute</label>
+            <select id="task-minute" class="time-select" aria-label="Minute">
+              <option value="00">00</option>
+              <option value="05">05</option>
+              <option value="10">10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+              <option value="25">25</option>
+              <option value="30">30</option>
+              <option value="35">35</option>
+              <option value="40">40</option>
+              <option value="45">45</option>
+              <option value="50">50</option>
+              <option value="55">55</option>
+            </select>
+
+            <label for="task-ampm" class="sr-only">AM or PM</label>
+            <select id="task-ampm" class="time-select time-select--ampm" aria-label="AM or PM">
+              <option value="AM">AM</option>
+              <option value="PM" selected>PM</option>
+            </select>
+          </div>
+
+          <label class="repeat-field" for="task-repeat">
+            <input id="task-repeat" class="repeat-checkbox" type="checkbox" />
+            <span>Repeat every day</span>
+          </label>
+        </div>
+
+        <p id="form-error" class="form-error" role="alert" aria-live="polite"></p>
+      </form>
+
+      <!-- 3. Day selector -->
+      <section class="day-selector" aria-label="Choose day">
+        <div class="day-pills">
+          <button type="button" class="day-btn is-active" data-day="today">Today</button>
+          <button type="button" class="day-btn" data-day="tomorrow">Tomorrow</button>
+        </div>
+        <label class="date-picker-wrap" for="date-picker">
+          <span>Pick a date</span>
+          <input id="date-picker" class="date-picker" type="date" />
+        </label>
+      </section>
+
+      <!-- 4. Filter tabs + quiet completion bar -->
+      <div class="controls-bar">
+        <nav class="filter-tabs" aria-label="Filter tasks">
+          <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">
+            All
+          </button>
+          <button type="button" class="filter-tab" data-filter="active" aria-pressed="false">
+            Active
+          </button>
+          <button type="button" class="filter-tab" data-filter="done" aria-pressed="false">
+            Done
+          </button>
+        </nav>
+
+        <div class="progress-wrap" aria-hidden="true">
+          <div id="progress-track" class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Task list + empty state -->
+      <ul id="task-list" class="task-list"></ul>
+      <p id="empty-state" class="empty-state" hidden></p>
+
+      <!-- 6. Footer: live counter + Clear completed -->
+      <footer class="notebook-footer">
+        <p id="task-counter" class="task-counter" aria-live="polite">0 things left</p>
+        <button id="clear-completed-btn" class="clear-btn" type="button" disabled>
+          Clear completed
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
