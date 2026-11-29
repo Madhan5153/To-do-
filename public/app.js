@@ -396,9 +396,12 @@ function render() {
 
 // --- API Helpers ---
 
+
+const API_BASE = 'https://to-do-k51w.onrender.com';
+
 async function apiRequest(url, options = {}) {
-  const res = await fetch(url, {
-    credentials: 'same-origin',
+  const res = await fetch(`${API_BASE}${url}`, {
+    credentials: 'include',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -419,6 +422,7 @@ async function apiRequest(url, options = {}) {
   }
   return data;
 }
+
 
 async function syncFromServer() {
   try {

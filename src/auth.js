@@ -80,8 +80,8 @@ function setSessionCookie(res, user) {
 
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'none',
+    secure: true,
     maxAge: SESSION_MAX_AGE_MS,
     path: '/',
   });
