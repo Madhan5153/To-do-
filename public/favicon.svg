@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Offset paper stack behind notebook -->
+  <rect x="13" y="10" width="42" height="48" rx="5" fill="#EDE5D5" stroke="#D4C7B2" stroke-width="2" />
+  <!-- Main notebook sheet -->
+  <rect x="9" y="6" width="42" height="48" rx="5" fill="#FAF7F0" stroke="#2B2622" stroke-width="3" />
+  <!-- Dark bound spine -->
+  <rect x="9" y="6" width="9" height="48" rx="3" fill="#2B2622" />
+  <!-- Terracotta bookmark ribbon -->
+  <path d="M40 6H47V20L43.5 16.5L40 20V6Z" fill="#C8553D" />
+  <!-- Checkmark & notebook lines -->
+  <path d="M24 26L27.5 29.5L34.5 21.5" stroke="#C8553D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="24" y1="36" x2="43" y2="36" stroke="#2B2622" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="24" y1="43" x2="38" y2="43" stroke="#685F57" stroke-width="2.5" stroke-linecap="round" />
+</svg>
