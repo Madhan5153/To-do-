@@ -1,3 +1,4 @@
+
 // Daily Notebook — Frontend Application
 // Core state lives in a single array: `tasks`
 // Each task object has shape:
@@ -5,6 +6,9 @@
 
 const STORAGE_KEY = 'tasks';
 const IST_TIMEZONE = 'Asia/Kolkata';
+
+// Render backend URL
+const API_BASE = 'https://to-do-k51w.onrender.com';
 
 const EMPTY_MESSAGES = {
   all: 'Nothing here yet. Enjoy the quiet.',
@@ -15,7 +19,7 @@ const EMPTY_MESSAGES = {
 // Single source of UI task state
 let tasks = [];
 
-// Lightweight view selectors (which day/filter is currently open)
+// Lightweight view selectors
 let currentFilter = 'all';
 let selectedDate = getTodayIST();
 let currentUser = null;
@@ -50,7 +54,7 @@ const emptyStateEl = document.getElementById('empty-state');
 const taskCounterEl = document.getElementById('task-counter');
 const clearCompletedBtn = document.getElementById('clear-completed-btn');
 
-// --- Date & Time Helpers (Asia/Kolkata, regular 12-hour AM/PM) ---
+// --- Date & Time Helpers ---
 
 function getTodayIST() {
   const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -59,6 +63,7 @@ function getTodayIST() {
     month: '2-digit',
     day: '2-digit',
   });
+
   return formatter.format(new Date());
 }
 
@@ -68,21 +73,25 @@ function getCurrentHourIST() {
     hour: '2-digit',
     hour12: false,
   }).format(new Date());
+
   return Number(hourStr) % 24;
 }
 
 function addDays(dateStr, days) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const utc = new Date(Date.UTC(y, m - 1, d + days));
+
   const year = utc.getUTCFullYear();
   const month = String(utc.getUTCMonth() + 1).padStart(2, '0');
   const day = String(utc.getUTCDate()).padStart(2, '0');
+
   return `${year}-${month}-${day}`;
 }
 
 function formatDateHeading(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const utcDate = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+
   return new Intl.DateTimeFormat('en-IN', {
     timeZone: IST_TIMEZONE,
     weekday: 'long',
@@ -92,7 +101,6 @@ function formatDateHeading(dateStr) {
   }).format(utcDate);
 }
 
-// Converts the 12-hour AM/PM dropdowns into "HH:mm" (24-hour) or "" when unset
 function getSelectedTime24h() {
   const hourVal = taskHourEl ? taskHourEl.value : '';
   if (!hourVal) return '';
@@ -120,42 +128,51 @@ function buildGuestDueAt(dateStr, timeStr) {
   if (timeStr) {
     return `${dateStr}T${timeStr}:00+05:30`;
   }
+
   return `${dateStr}T23:59:00+05:30`;
 }
 
-// Always displays regular 12-hour time with AM or PM (e.g. "Due 5:30 PM")
 function formatDueLabel(task) {
   if (!task.hasCustomTime) {
     return 'Due by end of day';
   }
+
   const dueDate = new Date(task.dueAt);
+
   if (Number.isNaN(dueDate.getTime())) {
     return 'Due by end of day';
   }
+
   const formattedTime = new Intl.DateTimeFormat('en-US', {
     timeZone: IST_TIMEZONE,
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
   }).format(dueDate);
+
   return `Due ${formattedTime}`;
 }
 
 function isTaskOverdue(task) {
   if (task.done) return false;
+
   const dueMs = Date.parse(task.dueAt);
+
   if (Number.isNaN(dueMs)) return false;
+
   return Date.now() > dueMs;
 }
 
 function createUniqueGuestId(prefix = 't') {
-  guestIdCounter += 1;
-  return `${prefix}-${Date.now()}-${guestIdCounter}-${Math.random().toString(36).slice(2, 6)}`;
+  guestIdCounter++;
+
+  return `${prefix}-${Date.now()}-${guestIdCounter}-${Math.random()
+    .toString(36)
+    .slice(2, 6)}`;
 }
 
 // --- Storage Helpers ---
 
-// Saves the tasks array into localStorage as JSON
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
@@ -164,20 +181,24 @@ function save() {
   }
 }
 
-// Safely loads tasks from localStorage, falling back to [] if missing or corrupted
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+
     if (!raw) {
       tasks = [];
       return;
     }
+
     const parsed = JSON.parse(raw);
+
     if (!Array.isArray(parsed)) {
       tasks = [];
       return;
     }
+
     const fallbackToday = getTodayIST();
+
     tasks = parsed
       .filter((item) => item && typeof item.text === 'string')
       .map((item) => ({
@@ -198,18 +219,24 @@ function load() {
 
 function updateHeaderUI() {
   const hour = getCurrentHourIST();
+
   let greeting = 'Good evening';
+
   if (hour < 12) {
     greeting = 'Good morning';
   } else if (hour < 17) {
     greeting = 'Good afternoon';
   }
 
-  greetingTextEl.textContent = currentUser ? `${greeting}, ${currentUser.name}` : greeting;
+  greetingTextEl.textContent = currentUser
+    ? `${greeting}, ${currentUser.name}`
+    : greeting;
+
   todayDateEl.textContent = formatDateHeading(selectedDate);
 
   guestBannerEl.hidden = Boolean(currentUser);
   accountActionsEl.hidden = !currentUser;
+
   if (userBadgeEl) {
     userBadgeEl.textContent = currentUser ? currentUser.email : '';
   }
@@ -221,6 +248,7 @@ function updateSelectorUI() {
 
   dayButtons.forEach((btn) => {
     const target = btn.dataset.day === 'today' ? today : tomorrow;
+
     btn.classList.toggle('is-active', selectedDate === target);
   });
 
@@ -228,60 +256,68 @@ function updateSelectorUI() {
 
   filterButtons.forEach((btn) => {
     const active = btn.dataset.filter === currentFilter;
+
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
 }
 
-// --- Main Render Function (rebuilds the list from `tasks`) ---
+// --- Main Render Function ---
 
 function render() {
   updateHeaderUI();
   updateSelectorUI();
 
-  // Filter tasks for the currently selected day
   const dayTasks = tasks.filter((t) => t.date === selectedDate);
+
   const remainingCount = dayTasks.filter((t) => !t.done).length;
   const completedCount = dayTasks.length - remainingCount;
 
-  // Update quiet daily completion bar
   if (progressFillEl) {
-    const percent = dayTasks.length === 0 ? 0 : Math.round((completedCount / dayTasks.length) * 100);
+    const percent =
+      dayTasks.length === 0
+        ? 0
+        : Math.round((completedCount / dayTasks.length) * 100);
+
     progressFillEl.style.width = `${percent}%`;
   }
 
-  // Apply active filter tab
   const visibleTasks = dayTasks.filter((t) => {
     if (currentFilter === 'active') return !t.done;
     if (currentFilter === 'done') return t.done;
+
     return true;
   });
 
-  // Rebuild the <ul> from scratch using safe DOM nodes and textContent only
   taskListEl.textContent = '';
 
   for (const task of visibleTasks) {
     const li = document.createElement('li');
     li.className = 'task-item';
+
     if (task.done) li.classList.add('is-done');
 
     const mainRow = document.createElement('div');
     mainRow.className = 'task-main-row';
 
-    // Animated custom checkbox button
     const checkBtn = document.createElement('button');
     checkBtn.type = 'button';
     checkBtn.className = 'task-check-btn';
     checkBtn.dataset.action = 'toggle';
     checkBtn.dataset.id = String(task.id);
+
     checkBtn.setAttribute('role', 'checkbox');
     checkBtn.setAttribute('aria-checked', String(task.done));
+
     checkBtn.setAttribute(
       'aria-label',
-      task.done ? `Mark "${task.text}" as not done` : `Mark "${task.text}" as done`
+      task.done
+        ? `Mark "${task.text}" as not done`
+        : `Mark "${task.text}" as done`
     );
 
     const svgNS = 'http://www.w3.org/2000/svg';
+
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
     svg.setAttribute('aria-hidden', 'true');
@@ -290,10 +326,10 @@ function render() {
     const path = document.createElementNS(svgNS, 'path');
     path.setAttribute('d', 'M3.2 8.4L6.6 11.8L12.8 4.4');
     path.classList.add('task-check-path');
+
     svg.appendChild(path);
     checkBtn.appendChild(svg);
 
-    // Task text + metadata
     const body = document.createElement('div');
     body.className = 'task-body';
 
@@ -306,12 +342,14 @@ function render() {
 
     const dueSpan = document.createElement('span');
     dueSpan.textContent = formatDueLabel(task);
+
     meta.appendChild(dueSpan);
 
     if (task.routineId !== null && task.routineId !== undefined) {
       const dailyTag = document.createElement('span');
       dailyTag.className = 'tag-daily';
       dailyTag.textContent = 'daily';
+
       meta.appendChild(dailyTag);
     }
 
@@ -319,13 +357,13 @@ function render() {
       const overdueTag = document.createElement('span');
       overdueTag.className = 'tag-overdue';
       overdueTag.textContent = 'Overdue';
+
       meta.appendChild(overdueTag);
     }
 
     body.appendChild(textSpan);
     body.appendChild(meta);
 
-    // Delete button
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'task-delete-btn';
@@ -337,10 +375,13 @@ function render() {
     mainRow.appendChild(checkBtn);
     mainRow.appendChild(body);
     mainRow.appendChild(deleteBtn);
+
     li.appendChild(mainRow);
 
-    // Inline delete choice when deleting a routine task
-    if (String(pendingDeleteId) === String(task.id) && task.routineId !== null) {
+    if (
+      String(pendingDeleteId) === String(task.id) &&
+      task.routineId !== null
+    ) {
       const prompt = document.createElement('div');
       prompt.className = 'routine-delete-prompt';
 
@@ -372,34 +413,35 @@ function render() {
       prompt.appendChild(onlyThisBtn);
       prompt.appendChild(futureBtn);
       prompt.appendChild(cancelBtn);
+
       li.appendChild(prompt);
     }
 
     taskListEl.appendChild(li);
   }
 
-  // Empty state copy per active filter
   if (visibleTasks.length === 0) {
-    emptyStateEl.textContent = EMPTY_MESSAGES[currentFilter] || EMPTY_MESSAGES.all;
+    emptyStateEl.textContent =
+      EMPTY_MESSAGES[currentFilter] || EMPTY_MESSAGES.all;
+
     emptyStateEl.hidden = false;
   } else {
     emptyStateEl.hidden = true;
   }
 
-  // Live remaining counter
   const unit = remainingCount === 1 ? 'thing' : 'things';
+
   taskCounterEl.textContent = `${remainingCount} ${unit} left`;
 
-  // Disable Clear completed when nothing is completed on this day
   clearCompletedBtn.disabled = completedCount === 0;
 }
 
 // --- API Helpers ---
 
 async function apiRequest(url, options = {}) {
-  const res = await fetch(url, {
-    credentials: 'same-origin',
+  const res = await fetch(`${API_BASE}${url}`, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...(options.headers || {}),
@@ -407,37 +449,49 @@ async function apiRequest(url, options = {}) {
   });
 
   const contentType = res.headers.get('content-type') || '';
+
   if (!contentType.includes('application/json')) {
     throw new Error('NO_BACKEND');
   }
 
   const data = await res.json();
+
   if (!res.ok) {
     const err = new Error(data.error || 'Request failed');
     err.status = res.status;
     throw err;
   }
+
   return data;
 }
 
 async function syncFromServer() {
   try {
-    const meData = await apiRequest('/api/auth/me', { method: 'GET' });
+    const meData = await apiRequest('/api/auth/me', {
+      method: 'GET',
+    });
+
     currentUser = meData.user;
 
-    const tasksData = await apiRequest('/api/tasks', { method: 'GET' });
+    const tasksData = await apiRequest('/api/tasks', {
+      method: 'GET',
+    });
+
     tasks = tasksData.tasks;
+
     save();
     render();
   } catch (err) {
-    // 401 or static server (Live Server) means guest mode using localStorage
     if (err.status === 401 || err.message === 'NO_BACKEND') {
       currentUser = null;
       render();
       return;
     }
-    // Network offline while cached: keep localStorage offline cache intact
-    console.warn('Could not sync with server, showing cached tasks:', err.message);
+
+    console.warn(
+      'Could not sync with server, showing cached tasks:',
+      err.message
+    );
   }
 }
 
@@ -445,6 +499,7 @@ async function syncFromServer() {
 
 async function handleAddTask(event) {
   event.preventDefault();
+
   formErrorEl.textContent = '';
 
   const text = taskInputEl.value.trim();
@@ -459,6 +514,7 @@ async function handleAddTask(event) {
 
   if (currentUser) {
     addBtnEl.disabled = true;
+
     try {
       const data = await apiRequest('/api/tasks', {
         method: 'POST',
@@ -469,29 +525,41 @@ async function handleAddTask(event) {
           repeatDaily,
         }),
       });
+
       tasks.push(...data.tasks);
+
       save();
       pendingDeleteId = null;
       taskInputEl.value = '';
+
       resetTimePicker();
+
       taskRepeatEl.checked = false;
+
       render();
     } catch (err) {
       formErrorEl.textContent = err.message;
     } finally {
       addBtnEl.disabled = false;
     }
+
     return;
   }
 
-  // Guest mode (localStorage)
+  // Guest mode
   if (repeatDaily) {
     const routineId = createUniqueGuestId('routine');
+
     const todayWindowEnd = addDays(getTodayIST(), 30);
     const startWindowEnd = addDays(selectedDate, 30);
-    const endDate = startWindowEnd > todayWindowEnd ? startWindowEnd : todayWindowEnd;
+
+    const endDate =
+      startWindowEnd > todayWindowEnd
+        ? startWindowEnd
+        : todayWindowEnd;
 
     let cursor = selectedDate;
+
     while (cursor <= endDate) {
       tasks.push({
         id: createUniqueGuestId('task'),
@@ -502,6 +570,7 @@ async function handleAddTask(event) {
         date: cursor,
         routineId,
       });
+
       cursor = addDays(cursor, 1);
     }
   } else {
@@ -517,20 +586,28 @@ async function handleAddTask(event) {
   }
 
   save();
+
   pendingDeleteId = null;
   taskInputEl.value = '';
+
   resetTimePicker();
+
   taskRepeatEl.checked = false;
+
   render();
 }
 
 async function toggleTask(taskId) {
   const target = tasks.find((t) => String(t.id) === String(taskId));
+
   if (!target) return;
 
   const nextDone = !target.done;
+
   target.done = nextDone;
+
   pendingDeleteId = null;
+
   save();
   render();
 
@@ -538,13 +615,16 @@ async function toggleTask(taskId) {
     try {
       await apiRequest(`/api/tasks/${encodeURIComponent(taskId)}`, {
         method: 'PATCH',
-        body: JSON.stringify({ done: nextDone }),
+        body: JSON.stringify({
+          done: nextDone,
+        }),
       });
     } catch (err) {
-      // Revert if server update failed
       target.done = !nextDone;
+
       save();
       render();
+
       statusToastEl.textContent = err.message;
     }
   }
@@ -552,16 +632,22 @@ async function toggleTask(taskId) {
 
 async function deleteTask(taskId, scope) {
   const target = tasks.find((t) => String(t.id) === String(taskId));
+
   if (!target) return;
 
   pendingDeleteId = null;
 
   if (currentUser) {
     try {
-      const query = scope === 'all-future' ? '?scope=all-future' : '';
-      await apiRequest(`/api/tasks/${encodeURIComponent(taskId)}${query}`, {
-        method: 'DELETE',
-      });
+      const query =
+        scope === 'all-future' ? '?scope=all-future' : '';
+
+      await apiRequest(
+        `/api/tasks/${encodeURIComponent(taskId)}${query}`,
+        {
+          method: 'DELETE',
+        }
+      );
     } catch (err) {
       statusToastEl.textContent = err.message;
       return;
@@ -570,10 +656,13 @@ async function deleteTask(taskId, scope) {
 
   if (scope === 'all-future' && target.routineId !== null) {
     tasks = tasks.filter(
-      (t) => !(t.routineId === target.routineId && t.date >= target.date)
+      (t) =>
+        !(t.routineId === target.routineId && t.date >= target.date)
     );
   } else {
-    tasks = tasks.filter((t) => String(t.id) !== String(taskId));
+    tasks = tasks.filter(
+      (t) => String(t.id) !== String(taskId)
+    );
   }
 
   save();
@@ -583,17 +672,24 @@ async function deleteTask(taskId, scope) {
 async function clearCompletedForDay() {
   if (currentUser) {
     try {
-      await apiRequest(`/api/tasks/completed?date=${encodeURIComponent(selectedDate)}`, {
-        method: 'DELETE',
-      });
+      await apiRequest(
+        `/api/tasks/completed?date=${encodeURIComponent(selectedDate)}`,
+        {
+          method: 'DELETE',
+        }
+      );
     } catch (err) {
       statusToastEl.textContent = err.message;
       return;
     }
   }
 
-  tasks = tasks.filter((t) => !(t.date === selectedDate && t.done));
+  tasks = tasks.filter(
+    (t) => !(t.date === selectedDate && t.done)
+  );
+
   pendingDeleteId = null;
+
   save();
   render();
 }
@@ -608,9 +704,9 @@ taskInputEl.addEventListener('input', () => {
   }
 });
 
-// Event delegation: single click listener on <ul> reading data-action and data-id
 taskListEl.addEventListener('click', (event) => {
   const actionEl = event.target.closest('[data-action]');
+
   if (!actionEl) return;
 
   const action = actionEl.dataset.action;
@@ -620,7 +716,12 @@ taskListEl.addEventListener('click', (event) => {
     toggleTask(id);
   } else if (action === 'delete') {
     const task = tasks.find((t) => String(t.id) === String(id));
-    if (task && task.routineId !== null && task.routineId !== undefined) {
+
+    if (
+      task &&
+      task.routineId !== null &&
+      task.routineId !== undefined
+    ) {
       pendingDeleteId = id;
       render();
     } else {
@@ -640,8 +741,14 @@ taskListEl.addEventListener('click', (event) => {
 dayButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     const today = getTodayIST();
-    selectedDate = btn.dataset.day === 'today' ? today : addDays(today, 1);
+
+    selectedDate =
+      btn.dataset.day === 'today'
+        ? today
+        : addDays(today, 1);
+
     pendingDeleteId = null;
+
     render();
   });
 });
@@ -649,7 +756,9 @@ dayButtons.forEach((btn) => {
 datePickerEl.addEventListener('change', () => {
   if (datePickerEl.value) {
     selectedDate = datePickerEl.value;
+
     pendingDeleteId = null;
+
     render();
   }
 });
@@ -658,28 +767,40 @@ datePickerEl.addEventListener('change', () => {
 filterButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     currentFilter = btn.dataset.filter;
+
     pendingDeleteId = null;
+
     render();
   });
 });
 
-clearCompletedBtn.addEventListener('click', clearCompletedForDay);
+clearCompletedBtn.addEventListener(
+  'click',
+  clearCompletedForDay
+);
 
 // Logout button
 logoutBtn.addEventListener('click', async () => {
   try {
-    await apiRequest('/api/auth/logout', { method: 'POST' });
+    await apiRequest('/api/auth/logout', {
+      method: 'POST',
+    });
   } catch {
     // Proceed cleanly even if network fails
   }
+
   currentUser = null;
   tasks = [];
+
   localStorage.removeItem(STORAGE_KEY);
+
   statusToastEl.textContent = '';
+
   render();
 });
 
 // --- Startup ---
+
 load();
 render();
 syncFromServer();
